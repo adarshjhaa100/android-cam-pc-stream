@@ -1,0 +1,41 @@
+[package]
+name = "android-cam-recv"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Linux receiver for android-cam-pc-stream: phone camera to V4L2 virtual webcam"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# System-call bindings. No async runtime, no serde, no sysinfo.
+libc = "=0.2.176"
+# Terminal UI, isolated to the control plane. Re-exports crossterm.
+ratatui = "=0.29.0"
+# GStreamer bindings are optional: the frame path is compiled only when the
+# `gstreamer` feature is enabled, which requires GStreamer development files.
+gstreamer = { version = "=0.23.5", optional = true }
+gstreamer-app = { version = "=0.23.5", optional = true }
+
+[features]
+default = []
+gstreamer = ["dep:gstreamer", "dep:gstreamer-app"]
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# Names such as protocol::ProtocolError read better than the bare form.
+module_name_repetitions = "allow"
+# Pure getters on snapshot structs are obvious; must_use is still added on
+# fallible constructors and release-prone handles.
+must_use_candidate = "allow"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
