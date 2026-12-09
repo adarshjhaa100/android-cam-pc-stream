@@ -86,6 +86,8 @@ the Makefile's wildcard cannot be trusted to pick the real NDK. Only
 
 `./build_app.sh` from the repo root wraps the build; `./build_app.sh --publish`
 installs, grants camera, and launches on the connected phone.
+`./build_app.sh --update-deps` fetches upstream rawdrawandroid and prints the
+new commit for review; it does not silently change the pin.
 
 `adb install -r` can reset runtime permissions. Run
 `tools/device.sh grant-camera` after installing and before launching when a

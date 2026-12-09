@@ -6,6 +6,7 @@
 #   ./build_app.sh --target 37      build the Android 17 variant
 #   ./build_app.sh --publish        build, install, grant camera, and launch
 #   ./build_app.sh --clean --publish
+#   ./build_app.sh --update-deps    fetch rawdrawandroid upstream, then build
 #
 # The NDK is passed explicitly because $ANDROID_HOME/ndk can contain empty
 # stub directories. $NDK overrides the autodetected newest real NDK.
@@ -24,9 +25,24 @@ RAWDRAWANDROID_COMMIT="${RAWDRAWANDROID_COMMIT:-2220ef460442dece9bc85ec57e79b9ca
 TARGET_SDK=36
 PUBLISH=0
 CLEAN=0
+UPDATE_DEPS=0
 
 usage() {
-	sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+	cat <<'EOF'
+Build the Android POC APK, and optionally publish it to the connected phone.
+
+usage:
+  ./build_app.sh                  build targetSdk 36
+  ./build_app.sh --target 37      build the Android 17 variant
+  ./build_app.sh --publish        build, install, grant camera, and launch
+  ./build_app.sh --clean --publish
+  ./build_app.sh --update-deps    fetch rawdrawandroid upstream, then build
+
+The NDK is passed explicitly because $ANDROID_HOME/ndk can contain empty stub
+directories. $NDK overrides the autodetected newest real NDK.
+rawdrawandroid is cloned into android/third_party/ when missing; see
+android/third_party/UPSTREAM.md for the pinned revisions.
+EOF
 }
 
 while [ "$#" -gt 0 ]; do
@@ -42,6 +58,10 @@ while [ "$#" -gt 0 ]; do
 		;;
 	--clean)
 		CLEAN=1
+		shift
+		;;
+	--update-deps)
+		UPDATE_DEPS=1
 		shift
 		;;
 	-h | --help)
@@ -101,7 +121,35 @@ bootstrap_rawdrawandroid() {
 	git -C "$RAWDRAWANDROID_DIR" submodule update --init --recursive
 }
 
+update_rawdrawandroid() {
+	if [ ! -d "$RAWDRAWANDROID_DIR/.git" ]; then
+		echo "$RAWDRAWANDROID_DIR is not a git clone; remove it and rerun" >&2
+		exit 1
+	fi
+	local branch
+	branch="$(git -C "$RAWDRAWANDROID_DIR" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+	branch="${branch#origin/}"
+	if [ -z "$branch" ]; then
+		branch=master
+	fi
+	git -C "$RAWDRAWANDROID_DIR" fetch origin "$branch"
+	git -C "$RAWDRAWANDROID_DIR" checkout --quiet "$branch"
+	git -C "$RAWDRAWANDROID_DIR" pull --ff-only origin "$branch"
+	git -C "$RAWDRAWANDROID_DIR" submodule update --init --recursive
+	local commit
+	local rawdraw_commit
+	commit="$(git -C "$RAWDRAWANDROID_DIR" rev-parse HEAD)"
+	rawdraw_commit="$(git -C "$RAWDRAWANDROID_DIR/rawdraw" rev-parse HEAD)"
+	echo "rawdrawandroid updated to $commit"
+	echo "rawdraw updated to $rawdraw_commit"
+	echo "To keep this, set RAWDRAWANDROID_COMMIT=$commit in build_app.sh"
+	echo "and update android/third_party/UPSTREAM.md."
+}
+
 bootstrap_rawdrawandroid
+if [ "$UPDATE_DEPS" -eq 1 ]; then
+	update_rawdrawandroid
+fi
 
 cd "$ANDROID_DIR"
 ANDROID_HOME="$ANDROID_HOME" NDK="$NDK" ./generate_compile_commands.py >/dev/null
