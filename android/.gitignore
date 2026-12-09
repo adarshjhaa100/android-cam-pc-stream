@@ -1,0 +1,12 @@
+third_party/rawdrawandroid/
+makecapk/
+makecapk.apk
+temp.apk
+androidcam.apk
+*.idsig
+output.map
+my-release-key.keystore
+AndroidManifest.xml
+android-*.jar
+compile_commands.json
+.cache/

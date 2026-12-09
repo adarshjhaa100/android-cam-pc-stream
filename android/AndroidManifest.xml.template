@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${PACKAGENAME}">
+	<uses-sdk android:minSdkVersion="${ANDROIDVERSION}" android:targetSdkVersion="${ANDROIDTARGET}" />
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature android:name="android.hardware.camera.any" android:required="false" />
+	<application
+		android:debuggable="true"
+		android:hasCode="false"
+		android:label="${LABEL}"
+		android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+		android:icon="@mipmap/icon">
+		<activity
+			android:exported="true"
+			android:screenOrientation="portrait"
+			android:configChanges="keyboardHidden|orientation|screenSize"
+			android:label="${LABEL}"
+			android:name="android.app.NativeActivity">
+			<meta-data android:name="android.app.lib_name" android:value="${APPNAME}" />
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>
